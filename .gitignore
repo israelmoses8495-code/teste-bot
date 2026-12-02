@@ -1,4 +1,6 @@
 node_modules
-session
+session/
+session.txt
 .env
 memoire.json
+get-session.js

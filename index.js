@@ -1,5 +1,20 @@
 require('dotenv').config();
 const fs = require('fs');
+const path = require('path');
+// Restaure la session depuis Render
+if (process.env.SESSION_DATA) {
+  try {
+    const data = JSON.parse(Buffer.from(process.env.SESSION_DATA, 'base64').toString());
+    for (let k in data) {
+      const p = path.join('./session', k);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, data[k]);
+    }
+    console.log('Session restauree depuis Render');
+  } catch(e) {
+    console.log('Erreur session:', e.message);
+  }
+}
 const { GoogleGenAI } = require("@google/genai");
 
 const ai = new GoogleGenAI({
