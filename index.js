@@ -92,6 +92,7 @@ console.log('Version WA :', version);
 
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const msg = messages[0];
+    console.log("MESSAGE RECU DE :", msg.key.remoteJid, "FROMME:", msg.key.fromMe);
     if (!msg.message || msg.key.fromMe) return;
     const texte = msg.message.conversation || msg.message.extendedTextMessage?.text || "";
     if (!texte) return;
