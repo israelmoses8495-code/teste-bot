@@ -1,10 +1,14 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-// Restaure la session depuis Render
-if (process.env.SESSION_DATA) {
+// Restaure la session depuis Render ou Secret File
+let SESSION_DATA = process.env.SESSION_DATA;
+if (!SESSION_DATA && fs.existsSync('./session.txt')) {
+  SESSION_DATA = fs.readFileSync('./session.txt', 'utf8').trim();
+}
+if (SESSION_DATA) {
   try {
-    const data = JSON.parse(Buffer.from(process.env.SESSION_DATA, 'base64').toString());
+    const data = JSON.parse(Buffer.from(SESSION_DATA, 'base64').toString());
     for (let k in data) {
       const p = path.join('./session', k);
       fs.mkdirSync(path.dirname(p), { recursive: true });
