@@ -32,7 +32,11 @@ async function parlerAvecGemini(messageDeJM, historique) {
     })
   });
   const data = await reponse.json();
-  const texte = data.candidates[0].content.parts[0].text;
+  console.log("REPONSE GEMINI:", JSON.stringify(data));
+if (!data.candidates || !data.candidates[0]) {
+  return "Patron, Gemini m'a refusé, vérifie ma clé sur Render. Mais je suis là, je t'écoute.";
+}
+const texte = data.candidates[0].content.parts[0].text;
   historique.push({ role: "user", parts: [{ text: messageDeJM }] });
   historique.push({ role: "model", parts: [{ text: texte }] });
   if (historique.length > 20) historique.splice(0, 2);
