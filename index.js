@@ -15,6 +15,29 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const NUMERO_BOSS = "22384921279";
 const BOSS_LID = "281320357929033@lid";
 
+// ===== GEMINI 3.5 FLASH - POUR PARLER FLUIDEMENT =====
+let historiqueDeJM = [];
+
+async function parlerAvecGemini(messageDeJM, historique) {
+  const reponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [
+        { role: "user", parts: [{ text: `Tu es JM Bot, l'assistant personnel de Monsieur JM, patron de JM Bot Services à Bamako. Tu es très poli, respectueux, chaleureux, tu l'appelles toujours "Monsieur JM" ou "patron". Tu parles en français simple, tu réponds court, tu réfléchis à chaque message, tu ne répètes jamais la même phrase.` }]},
+        ...historique,
+        { role: "user", parts: [{ text: messageDeJM }] }
+      ],
+      generationConfig: { temperature: 0.8, maxOutputTokens: 500 }
+    })
+  });
+  const data = await reponse.json();
+  const texte = data.candidates[0].content.parts[0].text;
+  historique.push({ role: "user", parts: [{ text: messageDeJM }] });
+  historique.push({ role: "model", parts: [{ text: texte }] });
+  if (historique.length > 20) historique.splice(0, 2);
+  return texte;
+}
 // === CARNET DES VALIDES ===
 let validations = [];
 let journalMessages = [];
@@ -169,9 +192,9 @@ else if (texteMinuscule.includes("message de")) {
   }
 }
   else {
-    reponseBoss = "Oui boss, je t'écoute. Tu veux la liste des validés ? Envoie : envoie moi les validés d'aujourd'hui";
-  }
-
+  // Si ce n'est pas un ordre (validés, etc.), Gemini réfléchit et parle fluidement
+  reponseBoss = await parlerAvecGemini(texteMinuscule, historiqueDeJM);
+}
   await sock.sendMessage(de, { text: reponseBoss });
   return;
 }
