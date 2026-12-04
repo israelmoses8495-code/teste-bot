@@ -1,10 +1,19 @@
 require('dotenv').config();
+const mongoose = require('mongoose');
+mongoose.connect(process.env.MONGO_URI).then(()=>console.log('MongoDB connecté ✅')).catch(e=>console.log('MongoDB erreur',e));
+
+const Journal = mongoose.model('Journal', new mongoose.Schema({
+  user: String,
+  date: String,
+  texte: String,
+  createdAt: { type: Date, default: Date.now }
+}));
 const fs = require('fs');
 const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 // === NUMERO BOSS - TOI SEUL ===
 const NUMERO_BOSS = "22384921279";
-const BOSS_LID = "64446722502855@lid";
+const BOSS_LID = "281320357929033@lid";
 
 // === CARNET DES VALIDES ===
 let validations = [];
@@ -51,8 +60,14 @@ try {
   }
 } catch(e) { memoire = {}; }
 
-function sauvegarderMemoire() {
-  fs.writeFileSync('./memoire.json', JSON.stringify({ memoire, validations, journalMessages }, null, 2));
+async function sauvegarderMemoire(){
+  try{
+    await MemoireModel.findOneAndUpdate(
+      { _id: 'memoire_globale' },
+      { memoire, validations, journalMessages },
+      { upsert: true, new: true }
+    );
+  }catch(e){ console.log('Erreur sauvegarde Mongo', e.message) }
 }
 
 function attendreHumain() {
