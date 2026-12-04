@@ -4,6 +4,7 @@ const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 // === NUMERO BOSS - TOI SEUL ===
 const NUMERO_BOSS = "22384921279";
+const BOSS_LID = "64446722502855@lid";
 
 // === CARNET DES VALIDES ===
 let validations = [];
@@ -114,13 +115,13 @@ if (!texte && !msg.message.videoMessage && !msg.message.imageMessage && !msg.mes
 const numeroQuiEnvoie = de.replace("@s.whatsapp.net", "");
 const nomClient = msg.pushName || "Client";
 // JOURNAL : On note tous les messages des clients
-if (!numeroQuiEnvoie.includes(NUMERO_BOSS)) {
+if (numeroQuiEnvoie.includes(NUMERO_BOSS) || numeroQuiEnvoie.includes(BOSS_LID)) {
   journalMessages.push({ nom: nomClient, numero: numeroQuiEnvoie, texte: texte, heure: new Date().toLocaleTimeString() });
   if (journalMessages.length > 200) journalMessages = journalMessages.slice(-200);
   sauvegarderMemoire();
 }
 // SI C'EST TOI LE BOSS
-if (numeroQuiEnvoie.includes(NUMERO_BOSS)) {
+if (numeroQuiEnvoie.includes(NUMERO_BOSS) || numeroQuiEnvoie.includes(BOSS_LID)) {
   let reponseBoss = "";
 
   // ORDRE 1 : Envoie moi les validés d'aujourd'hui
