@@ -7,7 +7,7 @@ const NUMERO_BOSS = "22384921279";
 
 // === CARNET DES VALIDES ===
 let validations = [];
-let journalMessage = [];
+let journalMessages = [];
 // Restaure la session depuis Render ou Secret File
 let SESSION_DATA = process.env.SESSION_DATA;
 if (!SESSION_DATA && fs.existsSync('./session.txt')) {
