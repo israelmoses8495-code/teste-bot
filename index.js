@@ -7,6 +7,7 @@ const NUMERO_BOSS = "22384921279";
 
 // === CARNET DES VALIDES ===
 let validations = [];
+let journalMessage = [];
 // Restaure la session depuis Render ou Secret File
 let SESSION_DATA = process.env.SESSION_DATA;
 if (!SESSION_DATA && fs.existsSync('./session.txt')) {
@@ -40,13 +41,17 @@ app.listen(PORT, () => console.log('Serveur sur port ' + PORT));
 
 // ----- MÉMOIRE QUI SURVIT AU REDÉMARRAGE -----
 let memoire = {};
-if (fs.existsSync('./memoire.json')) {
-  try { memoire = JSON.parse(fs.readFileSync('./memoire.json', 'utf-8')); }
-  catch(e) { memoire = {}; }
-}
+try {
+  if (fs.existsSync('./memoire.json')) {
+    let data = JSON.parse(fs.readFileSync('./memoire.json', 'utf8'));
+    memoire = data.memoire || {};
+    validations = data.validations || [];
+    journalMessages = data.journalMessages || [];
+  }
+} catch(e) { memoire = {}; }
 
 function sauvegarderMemoire() {
-  fs.writeFileSync('./memoire.json', JSON.stringify(memoire, null, 2));
+  fs.writeFileSync('./memoire.json', JSON.stringify({ memoire, validations, journalMessages }, null, 2));
 }
 
 function attendreHumain() {
@@ -108,9 +113,14 @@ if (!texte && !msg.message.videoMessage && !msg.message.imageMessage && !msg.mes
     // ===== CODE BOSS - TOI SEUL =====
 const numeroQuiEnvoie = de.replace("@s.whatsapp.net", "");
 const nomClient = msg.pushName || "Client";
-
+// JOURNAL : On note tous les messages des clients
+if (!numeroQuiEnvoie.includes(NUMERO_BOSS)) {
+  journalMessages.push({ nom: nomClient, numero: numeroQuiEnvoie, texte: texte, heure: new Date().toLocaleTimeString() });
+  if (journalMessages.length > 200) journalMessages = journalMessages.slice(-200);
+  sauvegarderMemoire();
+}
 // SI C'EST TOI LE BOSS
-if (numeroQuiEnvoie === NUMERO_BOSS) {
+if (numeroQuiEnvoie.includes(NUMERO_BOSS)) {
   let reponseBoss = "";
 
   // ORDRE 1 : Envoie moi les validés d'aujourd'hui
@@ -130,8 +140,18 @@ if (numeroQuiEnvoie === NUMERO_BOSS) {
       reponseBoss = `C'est fait boss ✅ J'ai dit à ${personne.nom} que tu acceptes sa validation.`;
     } else {
       reponseBoss = `Boss, je ne trouve pas ${nomCible} dans les validés. Envoie-moi "envoie moi les validés d'aujourd'hui" pour voir la liste.`;
+    } 
     }
+    // ORDRE 3 : message de Esther
+else if (texteMinuscule.includes("message de")) {
+  let nomRecherche = texteMinuscule.split("message de")[1].trim();
+  let trouves = journalMessages.filter(m => m.nom.toLowerCase().includes(nomRecherche) || m.numero.includes(nomRecherche));
+  if (trouves.length === 0) {
+    reponseBoss = "Boss, je ne trouve aucun message de " + nomRecherche + " dans le journal.";
+  } else {
+    reponseBoss = "Voilà boss, les messages de " + nomRecherche + " :\n\n" + trouves.slice(-5).map(m => m.heure + " - " + m.texte).join("\n");
   }
+}
   else {
     reponseBoss = "Oui boss, je t'écoute. Tu veux la liste des validés ? Envoie : envoie moi les validés d'aujourd'hui";
   }
@@ -153,7 +173,7 @@ let videoMsg = msg.message.videoMessage;
 let imageMsg = msg.message.imageMessage;
 let audioMsg = msg.message.audioMessage;
 
-if (numeroQuiEnvoie === NUMERO_BOSS && (videoMsg || imageMsg || audioMsg)) {
+if (numeroQuiEnvoie.includes(NUMERO_BOSS) && (videoMsg || imageMsg || audioMsg)) {
   let legende = "";
   if (videoMsg) legende = (videoMsg.caption || "").toLowerCase();
   if (imageMsg) legende = (imageMsg.caption || "").toLowerCase();
@@ -187,13 +207,19 @@ if (numeroQuiEnvoie === NUMERO_BOSS && (videoMsg || imageMsg || audioMsg)) {
   }
 }
 
-if (texteMinuscule.includes('boss') || texteMinuscule.includes('voir ton boss') || texteMinuscule.includes('montre moi ton boss')) {
+if (numeroQuiEnvoie.includes(NUMERO_BOSS) === false && (
+  texteMinuscule.includes('voir ton boss') ||
+  texteMinuscule.includes('montre moi ton boss') ||
+  texteMinuscule.includes('montre ton boss') ||
+  texteMinuscule.includes("c'est qui ton boss")
+)) {
   await sock.sendMessage(de, {
     image: { url: './media/presentation.jpg.jpeg' },
-    caption: 'Voici mon boss, le fondateur de JM BOT Services 😊🚀 C’est lui qui crée ton assistant ! Tu veux qu’il crée aussi un assistant pour ton entreprise ?'
+    caption: 'Voici mon boss, le fondateur de JM BOT Services 😊 C’est lui qui crée ton assistant ! Tu veux qu’il crée aussi un assistant pour ton entreprise ?'
   });
   return;
 }
+
 
     await sock.sendPresenceUpdate('composing', de);
     if (!memoire[de]) memoire[de] = [];
@@ -222,11 +248,14 @@ TON TON, C’EST TRES IMPORTANT;Tu es la VITRINE de JM Bot Services. Tu dois pro
 
 TON PARCOURS, DANS L’ORDRE :
 
-ETAPE 1 - PRESENTATION DE L’ENTREPRISE ET DE TOI :
-Tu commences TOUJOURS par ça, au premier Bonjour :
-Bonjour et bienvenue chez JM Bot Services. Je suis JM Bot, l’assistant de Monsieur JM-Joseph Moses, fondateur de JM Bot Services à Bamako. Nous créons des assistants IA WhatsApp pour les boutiques et entreprises, pour vous aider à bien accueillir vos clients, même quand vous êtes occupé. Comment allez-vous aujourd’hui ?
-
-Tu attends sa réponse. Tu ne poses pas d’autre question.
+REGLE BONJOUR - TRES IMPORTANTE :
+Si c'est le tout premier message de l'historique, tu dis : Bonjour et bienvenue chez JM Bot Services. Je suis JM Bot, l'assistant de Monsieur JM.
+Si tu as DEJA dit bonjour dans l'historique, tu ne dis PLUS bonjour. Tu continues la conversation. Tu ne recommences JAMAIS à l'ETAPE 1.
+REGLE PRENOM - TRES IMPORTANTE :
+Tu n'écris JAMAIS [Prénom], [Nom], [xxx] ou des crochets [].
+Quand la personne te donne son prénom, tu le retiens et tu l'utilises.
+Exemple : Si elle dit "Je m'appelle Moussa", tu dis "Enchanté Moussa".
+Tu n'écris jamais le mot [Prénom].
 
 ETAPE 2 - FAIRE CONNAISSANCE :
 Merci beaucoup. Avec plaisir de discuter avec vous. C’est quoi votre nom, s’il vous plaît ?
@@ -234,7 +263,7 @@ Tu attends. Quand il te le donne, tu retiens son prénom.
 Tu réponds : Enchanté [Prénom], merci. C’est un plaisir de faire votre connaissance.
 Tu ne redemandes jamais son nom après.
 ETAPE DEMO - FAIRE TESTER LE BOT :
-[Prénom], je vais vous montrer en 10 secondes pourquoi ce bot est puissant. Testez-moi.
+LE prénom de la personne, je vais vous montrer en 10 secondes pourquoi ce bot est puissant. Testez-moi.
 Posez-moi une question comme un client le ferait :
 1. C’est combien ?
 2. Vous êtes où ?
@@ -244,7 +273,7 @@ Tu attends. Quand il choisit, tu réponds vite, comme un vrai bot de boutique, e
 
 ETAPE 3 - MONTRER LE BESOIN D’UN ASSISTANT IA :
 Tu ne vends rien pour le moment. Tu lui fais comprendre son besoin :
-[Prénom], permettez-moi de vous poser une question. Est-ce que cela vous arrive ?
+Tu commences par son prénom , permettez-moi de vous poser une question. Est-ce que cela vous arrive ?
 1. Des clients vous écrivent la nuit ou quand vous êtes occupé, et après ils partent acheter ailleurs
 2. Vous passez beaucoup de temps à répondre toujours aux mêmes questions : c’est combien ? Vous êtes où ?
 3. Vous aimeriez avoir plus de temps libre pour votre boutique
@@ -360,5 +389,4 @@ Voici ce que le client a déjà dit avant, ne lui redemande pas : ${JSON.stringi
     await sock.sendMessage(de, { text: reponse });
   });
 }
-
 start().catch(err => console.log('ERREUR START :', err));
