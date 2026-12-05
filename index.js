@@ -19,24 +19,16 @@ const BOSS_LID = "281320357929033@lid";
 let historiqueDeJM = [];
 
 async function parlerAvecGemini(messageDeJM, historique) {
-  const reponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [
-        { role: "user", parts: [{ text: `Tu es JM Bot, l'assistant personnel de Monsieur JM, patron de JM Bot Services à Bamako. Tu es très poli, respectueux, chaleureux, tu l'appelles toujours "Monsieur JM" ou "patron". Tu parles en français simple, tu réponds court, tu réfléchis à chaque message, tu ne répètes jamais la même phrase.` }]},
-        ...historique,
-        { role: "user", parts: [{ text: messageDeJM }] }
-      ],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 500 }
-    })
+  const reponse = await ai.models.generateContent({
+    model: "gemini-3.5-flash-lite",
+    contents: [
+      { role: "user", parts: [{ text: "Tu es JM Bot, l'assistant personnel de Monsieur JM, patron de JM Bot Services." }] },
+      ...historique,
+      { role: "user", parts: [{ text: messageDeJM }] }
+    ]
   });
-  const data = await reponse.json();
-  console.log("REPONSE GEMINI:", JSON.stringify(data));
-if (!data.candidates || !data.candidates[0]) {
-  return "Patron, Gemini m'a refusé, vérifie ma clé sur Render. Mais je suis là, je t'écoute.";
-}
-const texte = data.candidates[0].content.parts[0].text;
+
+  const texte = reponse.text;
   historique.push({ role: "user", parts: [{ text: messageDeJM }] });
   historique.push({ role: "model", parts: [{ text: texte }] });
   if (historique.length > 20) historique.splice(0, 2);
@@ -258,7 +250,7 @@ if (numeroQuiEnvoie.includes(NUMERO_BOSS) === false && (
 )) {
   await sock.sendMessage(de, {
     image: { url: './media/presentation.jpg.jpeg' },
-    caption: 'Voici mon boss, le fondateur de JM BOT Services 😊 C’est lui qui crée ton assistant ! Tu veux qu’il crée aussi un assistant pour ton entreprise ?'
+    caption: 'Voici mon boss, le fondateur de JM BOT Services 😊 C’est lui qui crée ton assistant !'
   });
   return;
 }
