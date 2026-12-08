@@ -15,6 +15,20 @@ const MemoireModel = mongoose.model('Memoire', new mongoose.Schema({
   validations: Object,
   journalMessages: Array
 }, { strict: false }));
+
+// Fonction qui dit à Gemini d'attendre que Mongo soit connecté
+async function attendreMongo() {
+  console.log("On attend que Mongo se connecte...");
+  for (let i = 0; i < 15; i++) {
+    if (mongoose.connection.readyState === 1) {
+      console.log("Mongo est connecté, Gemini peut parler");
+      return true;
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  console.log("Mongo pas connecté après 15s, on continue quand même");
+  return false;
+}
 const fs = require('fs');
 const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
@@ -106,6 +120,7 @@ const qrcode = require('qrcode-terminal');
 const pino = require('pino');
 
 async function start() {
+  await attendreMongo();
   console.log('JE LANCE START...');
   const { state, saveCreds } = await useMultiFileAuthState('session');
 const { version } = await fetchLatestBaileysVersion();
@@ -272,6 +287,7 @@ if (numeroQuiEnvoie.includes(NUMERO_BOSS) === false && (
     if (historique.length > 30) {
       memoire[de] = historique.slice(-30);
     }
+     await attendreMongo();
 
     const reponseIA = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
