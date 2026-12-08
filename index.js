@@ -8,6 +8,13 @@ const Journal = mongoose.model('Journal', new mongoose.Schema({
   texte: String,
   createdAt: { type: Date, default: Date.now }
 }));
+// On crée le cahier MemoireModel qui manquait
+const MemoireModel = mongoose.model('Memoire', new mongoose.Schema({
+  _id: String,
+  memoire: Object,
+  validations: Object,
+  journalMessages: Array
+}, { strict: false }));
 const fs = require('fs');
 const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
